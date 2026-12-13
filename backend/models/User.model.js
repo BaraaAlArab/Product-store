@@ -63,10 +63,10 @@ const userSchema = new Mongoose.Schema(
   },
   {timestamps: true},
 );
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+userSchema.pre("save", async function () {
+  // Modern async middleware (no next()): compatible with Mongoose 8 and 9.
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 10);
-  next();
 });
 const User = Mongoose.model("User", userSchema);
 

@@ -118,7 +118,7 @@ export const updateProduct = async (req, res) => {
   }
   try {
     const UpdatedProduct = await Product.findByIdAndUpdate(id, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
     if (!UpdatedProduct) {

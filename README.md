@@ -4,7 +4,7 @@ A full-stack product store: Express + MongoDB backend, React (Vite) + Chakra UI 
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20.19+
 - MongoDB running locally on the default port (`27017`)
 
 ## Setup
@@ -25,13 +25,17 @@ A full-stack product store: Express + MongoDB backend, React (Vite) + Chakra UI 
    ```env
    MONGO_URI=mongodb://127.0.0.1:27017/product-store
    JWT_SECRET=<long random string>
-   RESEND_API_KEY=
    CONTACT_TO=you@example.com
    CLIENT_URL=http://localhost:5173
    ```
 
    The `.env` file is gitignored — never commit real secrets. The server refuses
    to start if `MONGO_URI` or `JWT_SECRET` is missing.
+
+   `CLIENT_URL` is the browser origin allowed to call the API (comma-separated
+   for several). Localhost origins are always allowed. If `CLIENT_URL` is
+   unset, all origins are allowed and a warning is logged — so a missing value
+   never breaks a deployment.
 
 3. Create the first admin (optional, do it once)
 
@@ -87,18 +91,46 @@ verify a domain.
 With nothing configured, emails are skipped and the reset code prints in the
 console (development only).
 
+## Tests
+
+```bash
+npm test
+```
+
+Uses Node's built-in test runner plus `supertest` — no test framework to learn.
+Unit/API tests always run; they never touch the database.
+
+Database tests are opt-in. Add a **separate** test database to `backend/.env`
+and they will run as well:
+
+```env
+TEST_MONGO_URI=mongodb+srv://.../product-store-test
+```
+
+They refuse to run if that database name does not contain `test`, and they
+delete only the records they create. Run them before deploying changes to auth
+or orders.
+
 ## API
 
 | Method | Route                          | Access   | Description          |
 | ------ | ------------------------------ | -------- | -------------------- |
 | POST   | `/api/users/register`          | public   | Register a client    |
 | POST   | `/api/users/login`             | public   | Login, returns JWT   |
+| POST   | `/api/users/forgot-password`   | public   | Email a reset code   |
+| POST   | `/api/users/reset-password`    | public   | Code + new password  |
 | GET    | `/api/users/me`                | any user | Current user         |
 | POST   | `/api/users/changePassword`    | any user | Change password      |
 | GET    | `/api/products`                | public   | List products        |
 | POST   | `/api/products`                | admin    | Create product       |
 | PUT    | `/api/products/:id`            | admin    | Update product       |
 | DELETE | `/api/products/:id`            | admin    | Delete product       |
+| POST   | `/api/orders`                  | any user | Place an order       |
+| GET    | `/api/orders/my-orders`        | any user | Own orders           |
+| GET    | `/api/orders/:id`              | any user | One order            |
+| GET    | `/api/orders/track/:number`    | public   | Track (minimal data) |
+| GET    | `/api/orders/admin/all`        | admin    | All orders           |
+| PUT    | `/api/orders/admin/:id/status` | admin    | Update order status  |
 | GET    | `/api/users/admin/users`       | admin    | List all users       |
 | PUT    | `/api/users/admin/users/:id`   | admin    | Update a user        |
 | DELETE | `/api/users/admin/users/:id`   | admin    | Delete a user        |

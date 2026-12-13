@@ -12,16 +12,19 @@ import messages from "./Routes/Message.Routes.js";
 
 import { connectDB } from "./config/db.js";
 import { verifyMailer } from "./config/mailer.js";
+import { buildCorsOptions } from "./config/cors.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 5000;
 const app = express();
 
+app.disable("x-powered-by");
+
 if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1); // Behind a proxy (Render), so req.ip is the real client
 }
 
-app.use(cors());
+app.use(cors(buildCorsOptions()));
 app.use(express.json()); // Accept JSON data
 
 // Prevent browser caching of API responses (avoids stale 304 responses)
@@ -53,8 +56,11 @@ app.use("/api", (req, res) => {
 
 // Central error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({ message: err.message || "Server error" });
+  const status = err.status || err.statusCode || 500;
+  // 4xx errors (bad JSON, payload too large, ...) are client mistakes and are
+  // expected during normal use — only log real server failures.
+  if (status >= 500) console.error(err.stack);
+  res.status(status).json({ message: err.message || "Server error" });
 });
 
 const start = async () => {
@@ -66,4 +72,10 @@ const start = async () => {
   });
 };
 
-start();
+// Tests import this module to exercise the app with supertest; they must not
+// open a port or connect to the real database.
+if (process.env.NODE_ENV !== "test") {
+  start();
+}
+
+export default app;

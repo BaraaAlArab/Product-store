@@ -13,7 +13,7 @@ const generateTrackingNumber = async () => {
 };
 
 // Public tracking must never expose the customer's shipping details.
-const publicOrder = (order) => ({
+export const publicOrder = (order) => ({
   trackingNumber: order.trackingNumber,
   status: order.status,
   createdAt: order.createdAt,
@@ -50,7 +50,7 @@ export const createOrder = async (req, res) => {
     const reserved = await Product.findOneAndUpdate(
       {_id: productId, stock: {$gte: quantity}},
       {$inc: {stock: -quantity}},
-      {new: true},
+      {returnDocument: "after"},
     );
     if (!reserved) {
       return res.status(400).json({message: `Only ${product.stock} in stock`});
@@ -162,7 +162,7 @@ export const updateOrderStatus = async (req, res) => {
       const cancelled = await Order.findOneAndUpdate(
         {_id: id, status: {$ne: "cancelled"}},
         {status: "cancelled"},
-        {new: true, runValidators: true},
+        {returnDocument: "after", runValidators: true},
       );
       if (!cancelled) {
         return res.status(200).json({order: existing}); // already cancelled
@@ -178,7 +178,7 @@ export const updateOrderStatus = async (req, res) => {
     const order = await Order.findByIdAndUpdate(
       id,
       {status},
-      {new: true, runValidators: true},
+      {returnDocument: "after", runValidators: true},
     );
     res.status(200).json({order});
   } catch (error) {
