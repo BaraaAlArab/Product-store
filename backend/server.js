@@ -57,8 +57,13 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ message: err.message || "Server error" });
 });
 
-app.listen(PORT, () => {
-  connectDB();
-  verifyMailer();
-  console.log("server started at http://localhost:" + PORT);
-});
+const start = async () => {
+  // Connect before accepting traffic; connectDB() exits on failure.
+  await connectDB();
+  app.listen(PORT, () => {
+    verifyMailer();
+    console.log("server started at http://localhost:" + PORT);
+  });
+};
+
+start();

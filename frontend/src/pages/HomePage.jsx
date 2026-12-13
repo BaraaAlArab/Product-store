@@ -53,7 +53,7 @@ function HomePage() {
 
   return (
     <Container maxW="container.xl" py={12}>
-      <VStack spacing={12}>
+      <VStack gap={12}>
         {/* Hero */}
         <Box
           className="hero-gradient anim-fade-in-up"
@@ -62,7 +62,7 @@ function HomePage() {
           py={{base: 12, md: 20}}
           textAlign="center"
         >
-          <VStack spacing={6}>
+          <VStack gap={6}>
             <Flex
               alignItems="center"
               gap={2}
@@ -169,13 +169,13 @@ function HomePage() {
 
         {/* Product grid */}
         {loading ? (
-          <SimpleGrid columns={{base: 1, sm: 2, lg: 3, xl: 4}} spacing={{base: 6, md: 10}} w="full">
+          <SimpleGrid columns={{base: 1, sm: 2, lg: 3, xl: 4}} gap={{base: 6, md: 10}} w="full">
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <Skeleton key={i} height="280px" rounded="2xl" className="shimmer" />
             ))}
           </SimpleGrid>
         ) : filteredProducts.length > 0 ? (
-          <SimpleGrid columns={{base: 1, sm: 2, lg: 3, xl: 4}} spacing={{base: 6, md: 10}} w="full">
+          <SimpleGrid columns={{base: 1, sm: 2, lg: 3, xl: 4}} gap={{base: 6, md: 10}} w="full">
             {filteredProducts.map((product) => (
               <Box key={product._id} className="stagger-item">
                 <ProductCard product={product} />
@@ -183,7 +183,7 @@ function HomePage() {
             ))}
           </SimpleGrid>
         ) : (
-          <VStack spacing={4} className="anim-scale-in">
+          <VStack gap={4} className="anim-scale-in">
             <Text fontSize="xl" textAlign="center" fontWeight="bold" color="gray.500">
               {products.length === 0
                 ? "No products yet."

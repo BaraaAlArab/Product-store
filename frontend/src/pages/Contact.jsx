@@ -52,7 +52,7 @@ function ContactPage() {
       <Flex flexDir={{base: "column", lg: "row"}} gap={10}>
         {/* Info side */}
         <Box flex="1" p={8} rounded="2xl" className="hero-gradient">
-          <VStack spacing={6} align="stretch">
+          <VStack gap={6} align="stretch">
             <Heading fontFamily="var(--font-heading)" size="xl">
               <span className="gradient-text">Contact support</span>
             </Heading>
@@ -85,7 +85,7 @@ function ContactPage() {
         {/* Form side */}
         <Box flex="1.2" p={8} rounded="2xl" border="1px solid" borderColor="gray.200" _dark={{borderColor: "gray.700"}}>
           <form onSubmit={handleSubmit}>
-            <VStack spacing={4} align="stretch">
+            <VStack gap={4} align="stretch">
               <Field.Root>
                 <Field.Label mb={1}>Your name</Field.Label>
                 <Input name="name" value={form.name} onChange={handleChange} placeholder="Jane Doe" />

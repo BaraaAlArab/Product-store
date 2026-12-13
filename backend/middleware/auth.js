@@ -35,13 +35,4 @@ export const authorize = (...roles) => {
   };
 };
 
-// unauthenticated users only
-export const guestOnly = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader) {
-    return res.status(403).json({ message: "gusets only" });
-  }
-  next();
-};
-
 

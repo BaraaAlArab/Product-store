@@ -25,9 +25,17 @@ function CheckoutPage() {
 
   const [shipping, setShipping] = useState({name: "", address: "", city: "", phone: ""});
   const [placing, setPlacing] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (products.length === 0) fetchProducts();
+    let cancelled = false;
+    (async () => {
+      if (products.length === 0) await fetchProducts();
+      if (!cancelled) setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [products.length, fetchProducts]);
 
   const product = products.find((p) => p._id === id);
@@ -64,7 +72,7 @@ function CheckoutPage() {
     }
   };
 
-  if (loading) {
+  if (!ready || loading) {
     return (
       <Container maxW="container.md" py={16} className="anim-fade-in-up">
         <Flex justify="center" gap={3} align="center" color="gray.500">
@@ -77,7 +85,7 @@ function CheckoutPage() {
   if (!product) {
     return (
       <Container maxW="container.md" py={16} className="anim-fade-in-up">
-        <VStack spacing={4}>
+        <VStack gap={4}>
           <Text fontSize="xl" fontWeight="bold">Product not found.</Text>
           <Link to="/"><Button className="btn-gradient">Back to store</Button></Link>
         </VStack>
@@ -98,7 +106,7 @@ function CheckoutPage() {
             <Icon as={HiOutlineTruck} color="teal.400" /> Shipping details
           </Heading>
           <form onSubmit={handlePlaceOrder}>
-            <VStack spacing={4}>
+            <VStack gap={4}>
               <Field.Root>
                 <Field.Label mb={1}>Full name</Field.Label>
                 <Input name="name" value={shipping.name} onChange={handleChange} placeholder="Jane Doe" />

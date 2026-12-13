@@ -118,15 +118,19 @@ function Admin() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
-    const response = await fetch(`/api/users/admin/users/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (response.ok) {
-      setUsers(users.filter((u) => u._id !== id));
-      toaster.create({ title: "User deleted.", type: "success", duration: 3000 });
-    } else {
-      toaster.create({ title: "Failed to delete user.", type: "error", duration: 3000 });
+    try {
+      const response = await fetch(`/api/users/admin/users/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        setUsers(users.filter((u) => u._id !== id));
+        toaster.create({ title: "User deleted.", type: "success", duration: 3000 });
+      } else {
+        toaster.create({ title: "Failed to delete user.", type: "error", duration: 3000 });
+      }
+    } catch {
+      toaster.create({ title: "Network error", description: "Could not reach the server.", type: "error", duration: 4000 });
     }
   };
 
@@ -137,66 +141,83 @@ function Admin() {
 
   const handleSave = async (id) => {
     setSaving(true);
-    const response = await fetch(`/api/users/admin/users/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(editForm),
-    });
-    if (response.ok) {
-      setUsers(users.map((u) => (u._id === id ? { ...u, ...editForm } : u)));
-      setEditingUserId(null);
-      toaster.create({ title: "User updated.", type: "success", duration: 3000 });
-    } else {
-      toaster.create({ title: "Failed to update user.", type: "error", duration: 3000 });
+    try {
+      const response = await fetch(`/api/users/admin/users/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(editForm),
+      });
+      if (response.ok) {
+        setUsers(users.map((u) => (u._id === id ? { ...u, ...editForm } : u)));
+        setEditingUserId(null);
+        toaster.create({ title: "User updated.", type: "success", duration: 3000 });
+      } else {
+        toaster.create({ title: "Failed to update user.", type: "error", duration: 3000 });
+      }
+    } catch {
+      toaster.create({ title: "Network error", description: "Could not reach the server.", type: "error", duration: 4000 });
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleToggleMessageRead = async (id) => {
-    const res = await fetch(`/api/contact/admin/messages/${id}`, {
-      method: "PATCH",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const updated = await res.json();
-      setMessages((prev) => prev.map((m) => (m._id === id ? updated : m)));
-    } else {
-      toaster.create({ title: "Failed to update message.", type: "error", duration: 3000 });
+    try {
+      const res = await fetch(`/api/contact/admin/messages/${id}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setMessages((prev) => prev.map((m) => (m._id === id ? updated : m)));
+      } else {
+        toaster.create({ title: "Failed to update message.", type: "error", duration: 3000 });
+      }
+    } catch {
+      toaster.create({ title: "Network error", description: "Could not reach the server.", type: "error", duration: 4000 });
     }
   };
 
   const handleDeleteMessage = async (id) => {
     if (!window.confirm("Delete this message?")) return;
-    const res = await fetch(`/api/contact/admin/messages/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setMessages((prev) => prev.filter((m) => m._id !== id));
-      toaster.create({ title: "Message deleted.", type: "success", duration: 3000 });
-    } else {
-      toaster.create({ title: "Failed to delete message.", type: "error", duration: 3000 });
+    try {
+      const res = await fetch(`/api/contact/admin/messages/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setMessages((prev) => prev.filter((m) => m._id !== id));
+        toaster.create({ title: "Message deleted.", type: "success", duration: 3000 });
+      } else {
+        toaster.create({ title: "Failed to delete message.", type: "error", duration: 3000 });
+      }
+    } catch {
+      toaster.create({ title: "Network error", description: "Could not reach the server.", type: "error", duration: 4000 });
     }
   };
 
   const applyStatus = async (order, status) => {
-    const response = await fetch(`/api/orders/admin/${order._id}/status`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      toaster.create({ title: "Update failed", description: data.message, type: "error", duration: 4000 });
-      return;
+    try {
+      const response = await fetch(`/api/orders/admin/${order._id}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        toaster.create({ title: "Update failed", description: data.message, type: "error", duration: 4000 });
+        return;
+      }
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, status: data.order.status } : o)));
+      toaster.create({
+        title: `Order marked as "${data.order.status}".`,
+        description: `Tracking: ${data.order.trackingNumber}`,
+        type: "success",
+        duration: 3000,
+      });
+    } catch {
+      toaster.create({ title: "Network error", description: "Could not reach the server.", type: "error", duration: 4000 });
     }
-    setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, status: data.order.status } : o)));
-    toaster.create({
-      title: `Order marked as "${data.order.status}".`,
-      description: `Tracking: ${data.order.trackingNumber}`,
-      type: "success",
-      duration: 3000,
-    });
   };
 
   if (!currentUser) return <Text p={8}>Loading…</Text>;
@@ -218,7 +239,7 @@ function Admin() {
 
   return (
     <Container maxW="container.lg" py={8} className="anim-fade-in-up">
-      <VStack align="stretch" spacing={8}>
+      <VStack align="stretch" gap={8}>
         <Heading as="h1" size="lg">
           <span className="gradient-text">Admin Dashboard</span>
         </Heading>
@@ -227,7 +248,7 @@ function Admin() {
         <ThemeSwitcher />
 
         {/* Stats */}
-        <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4}>
+        <SimpleGrid columns={{ base: 2, md: 4 }} gap={4}>
           {statCards.map((card) => (
             <Box key={card.label} p={5} rounded="2xl" bg="white" _dark={{ bg: "gray.900", borderColor: "gray.800" }} border="1px solid" borderColor="gray.100">
               <Flex align="center" gap={3}>
@@ -251,7 +272,7 @@ function Admin() {
         <Box>
           <Heading as="h2" size="md" mb={4}>
             Order fulfillment{" "}
-            <Badge colorScheme={activeOrders.length > 0 ? "orange" : "green"} rounded="full" px={2} ml={2}>
+            <Badge colorPalette={activeOrders.length > 0 ? "orange" : "green"} rounded="full" px={2} ml={2}>
               {activeOrders.length} to act on
             </Badge>
           </Heading>
@@ -285,19 +306,19 @@ function Admin() {
                         </Table.Cell>
                         <Table.Cell fontWeight="bold">${order.total}</Table.Cell>
                         <Table.Cell>
-                          <Badge colorScheme={meta.color} rounded="full" px={2}>
+                          <Badge colorPalette={meta.color} rounded="full" px={2}>
                             {order.status}
                           </Badge>
                         </Table.Cell>
                         <Table.Cell>
-                          <HStack spacing={2}>
+                          <HStack gap={2}>
                             {!isDone && (
-                              <Button size="xs" colorScheme="blue" onClick={() => applyStatus(order, meta.next)}>
+                              <Button size="xs" colorPalette="blue" onClick={() => applyStatus(order, meta.next)}>
                                 {meta.label}
                               </Button>
                             )}
                             {order.status !== "cancelled" && order.status !== "delivered" && (
-                              <Button size="xs" variant="outline" colorScheme="red" onClick={() => applyStatus(order, "cancelled")}>
+                              <Button size="xs" variant="outline" colorPalette="red" onClick={() => applyStatus(order, "cancelled")}>
                                 Cancel
                               </Button>
                             )}
@@ -316,7 +337,7 @@ function Admin() {
         <Box>
           <Heading as="h2" size="md" mb={4}>
             Messages{" "}
-            <Badge colorScheme={unreadCount > 0 ? "orange" : "green"} rounded="full" px={2} ml={2}>
+            <Badge colorPalette={unreadCount > 0 ? "orange" : "green"} rounded="full" px={2} ml={2}>
               {unreadCount} unread
             </Badge>
           </Heading>
@@ -354,11 +375,11 @@ function Admin() {
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <HStack spacing={2}>
+                        <HStack gap={2}>
                           <Button size="xs" variant="outline" onClick={() => handleToggleMessageRead(m._id)}>
                             {m.read ? "Mark unread" : "Mark read"}
                           </Button>
-                          <Button size="xs" colorScheme="red" variant="outline" onClick={() => handleDeleteMessage(m._id)}>
+                          <Button size="xs" colorPalette="red" variant="outline" onClick={() => handleDeleteMessage(m._id)}>
                             Delete
                           </Button>
                         </HStack>
@@ -375,7 +396,7 @@ function Admin() {
         <Box>
           <Heading as="h2" size="md" mb={4}>
             Users{" "}
-            <Badge colorScheme="indigo" rounded="full" px={2} ml={2}>
+            <Badge colorPalette="indigo" rounded="full" px={2} ml={2}>
               {clientCount} clients
             </Badge>
           </Heading>
@@ -423,8 +444,8 @@ function Admin() {
                     </Table.Cell>
                     <Table.Cell>
                       {editingUserId === user._id ? (
-                        <HStack spacing={2}>
-                          <Button size="sm" colorScheme="blue" onClick={() => handleSave(user._id)} loading={saving}>
+                        <HStack gap={2}>
+                          <Button size="sm" colorPalette="blue" onClick={() => handleSave(user._id)} loading={saving}>
                             Save
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => setEditingUserId(null)}>
@@ -432,11 +453,11 @@ function Admin() {
                           </Button>
                         </HStack>
                       ) : (
-                        <HStack spacing={2}>
+                        <HStack gap={2}>
                           <Button size="sm" onClick={() => handleEditClick(user)}>
                             Edit
                           </Button>
-                          <Button size="sm" colorScheme="red" variant="outline" onClick={() => handleDelete(user._id)}>
+                          <Button size="sm" colorPalette="red" variant="outline" onClick={() => handleDelete(user._id)}>
                             Delete
                           </Button>
                         </HStack>

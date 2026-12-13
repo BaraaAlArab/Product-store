@@ -49,7 +49,20 @@ export const createProduct = async (req, res) => {
       .json({success: false, message: "Old price must be a non-negative number"});
   }
 
-  const newProduct = new Product({name, price, image, description, category, stock, oldPrice, onSale});
+  // Auto-flag a sale when there is a higher "before" price.
+  const onSaleFinal =
+    typeof onSale === "boolean" ? onSale : oldPrice !== undefined && oldPrice > price;
+
+  const newProduct = new Product({
+    name,
+    price,
+    image,
+    description,
+    category,
+    stock,
+    oldPrice,
+    onSale: onSaleFinal,
+  });
 
   try {
     await newProduct.save();
@@ -64,29 +77,47 @@ export const createProduct = async (req, res) => {
 };
 export const updateProduct = async (req, res) => {
   const {id} = req.params;
-  const products = req.body;
+  // Whitelist fields: req.body could otherwise overwrite createdAt, _id, etc.
+  const allowed = [
+    "name",
+    "price",
+    "image",
+    "description",
+    "category",
+    "stock",
+    "oldPrice",
+    "onSale",
+  ];
+  const updates = Object.fromEntries(
+    Object.entries(req.body).filter(([key]) => allowed.includes(key))
+  );
+
   if (!mongoose.Types.ObjectId.isValid(id)) {
     return res
       .status(404)
       .json({success: false, message: "no product found with that id..."});
   }
-  if (products.price !== undefined && (typeof products.price !== "number" || products.price < 0)) {
+  if (updates.price !== undefined && (typeof updates.price !== "number" || updates.price < 0)) {
     return res
       .status(400)
       .json({success: false, message: "Price must be a non-negative number"});
   }
-  if (products.stock !== undefined && (typeof products.stock !== "number" || products.stock < 0)) {
+  if (updates.stock !== undefined && (typeof updates.stock !== "number" || updates.stock < 0)) {
     return res
       .status(400)
       .json({success: false, message: "Stock must be a non-negative number"});
   }
-  if (products.oldPrice !== undefined && (typeof products.oldPrice !== "number" || products.oldPrice < 0)) {
+  if (
+    updates.oldPrice !== undefined &&
+    updates.oldPrice !== null &&
+    (typeof updates.oldPrice !== "number" || updates.oldPrice < 0)
+  ) {
     return res
       .status(400)
       .json({success: false, message: "Old price must be a non-negative number"});
   }
   try {
-    const UpdatedProduct = await Product.findByIdAndUpdate(id, products, {
+    const UpdatedProduct = await Product.findByIdAndUpdate(id, updates, {
       new: true,
       runValidators: true,
     });

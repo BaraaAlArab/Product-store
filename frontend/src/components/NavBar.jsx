@@ -156,7 +156,7 @@ function NavBar() {
           className="anim-fade-in-up"
           onClick={closeMenu}
         >
-          <VStack align="stretch" spacing={1}>
+          <VStack align="stretch" gap={1}>
             <Link to="/track">
               <Button variant="ghost" w="full" justifyContent="flex-start" size="sm">
                 <HiOutlineTruck fontSize={18} /> Track order

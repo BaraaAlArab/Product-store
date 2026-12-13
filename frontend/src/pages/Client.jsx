@@ -7,7 +7,7 @@ function Client() {
 
   return (
     <Container maxW="container.xl" py={12} className="anim-fade-in-up">
-      <VStack spacing={8}>
+      <VStack gap={8}>
         <Text fontSize="2xl" fontWeight="bold">
           Welcome, {currentUser?.name || "Client"}!
         </Text>

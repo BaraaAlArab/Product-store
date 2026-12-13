@@ -171,7 +171,7 @@ function ChristmasScene() {
 function NewYearScene() {
   return (
     <>
-      <span className="sc-yr">2026</span>
+      <span className="sc-yr">{new Date().getFullYear()}</span>
       {FIREWORKS.map((f, i) => (
         <div key={i} className="sc-firework" style={{left: f.x + "%", top: f.y + "%", animationDelay: f.d}}>
           {Array.from({length: 12}, (_, p) => (

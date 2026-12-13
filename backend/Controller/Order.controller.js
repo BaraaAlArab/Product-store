@@ -17,11 +17,12 @@ const publicOrder = (order) => ({
   trackingNumber: order.trackingNumber,
   status: order.status,
   createdAt: order.createdAt,
-  items: order.items.map(({name, price, quantity, image}) => ({
-    name,
-    price,
-    quantity,
-    image,
+  items: order.items.map((item) => ({
+    _id: item._id,
+    name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+    image: item.image,
   })),
   total: order.total,
 });

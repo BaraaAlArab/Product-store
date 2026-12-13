@@ -21,6 +21,34 @@ function CreatePage() {
   const bg = useColorModeValue("white", "gray.800");
 
   const handleAddClick = async () => {
+    if (!newProduct.name.trim() || !newProduct.image.trim()) {
+      toaster.create({
+        title: "Missing fields",
+        description: "Product name and image URL are required.",
+        type: "error",
+        duration: 4000,
+      });
+      return;
+    }
+    // Number("") === 0, so validate the raw input before converting.
+    if (String(newProduct.price).trim() === "" || !(Number(newProduct.price) > 0)) {
+      toaster.create({
+        title: "Invalid price",
+        description: "Price must be greater than 0.",
+        type: "error",
+        duration: 4000,
+      });
+      return;
+    }
+    if (newProduct.stock !== "" && Number(newProduct.stock) < 0) {
+      toaster.create({
+        title: "Invalid stock",
+        description: "Stock cannot be negative.",
+        type: "error",
+        duration: 4000,
+      });
+      return;
+    }
     setSubmitting(true);
     try {
       const numericPrice = Number(newProduct.price);
@@ -59,7 +87,7 @@ function CreatePage() {
 
   return (
     <Container maxW={"container.sm"} className="anim-fade-in-up">
-      <VStack spacing={8}>
+      <VStack gap={8}>
         <Heading as={"h1"} size={"2xl"} textAlign={"center"} mb={8}>
           Create new Product
         </Heading>
@@ -69,7 +97,7 @@ function CreatePage() {
           p={6}
           rounded={"lg"}
           shadow={"md"}
-          spacing={4}
+          gap={4}
         >
           <Input
             type="text"
@@ -126,7 +154,7 @@ function CreatePage() {
               setNewProduct({...newProduct, description: e.target.value})
             }
           />
-          <Button colorScheme="blue" onClick={handleAddClick} w="full" loading={submitting}>
+          <Button colorPalette="blue" onClick={handleAddClick} w="full" loading={submitting}>
             Add Product
           </Button>
         </VStack>

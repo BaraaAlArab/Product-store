@@ -103,7 +103,7 @@ export default function ProductCard({product}) {
             position="absolute"
             top={3}
             left={3}
-            colorScheme="green"
+            colorPalette="green"
             rounded="full"
             px={2}
           >
@@ -114,7 +114,7 @@ export default function ProductCard({product}) {
             position="absolute"
             top={3}
             left={3}
-            colorScheme="red"
+            colorPalette="red"
             rounded="full"
             px={2}
           >
@@ -159,13 +159,13 @@ export default function ProductCard({product}) {
         </Flex>
 
         {isAdmin ? (
-          <HStack spacing={2} w="full">
+          <HStack gap={2} w="full">
             <Button variant="outline" size="sm" flex="1" onClick={openModal}>
               <Icon as={CiEdit} boxSize={4} /> Edit
             </Button>
             <Button
               variant="outline"
-              colorScheme="red"
+              colorPalette="red"
               size="sm"
               flex="1"
               onClick={() => handleDeleteProduct(product._id)}
@@ -202,7 +202,7 @@ export default function ProductCard({product}) {
               <Dialog.CloseTrigger />
             </Dialog.Header>
             <Dialog.Body>
-              <VStack spacing={4}>
+              <VStack gap={4}>
                 <Input
                   placeholder="Product Name"
                   name="name"

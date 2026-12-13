@@ -45,8 +45,8 @@ function ForgotPasswordPage() {
   return (
     <Container maxW="sm" py={20} className="anim-fade-in-up">
       <Box p={8} rounded="2xl" className="hero-gradient">
-        <VStack spacing={5} align="stretch">
-          <VStack spacing={2} align="center">
+        <VStack gap={5} align="stretch">
+          <VStack gap={2} align="center">
             <Heading fontFamily="var(--font-heading)" size="lg">
               <span className="gradient-text">Forgot password?</span>
             </Heading>
@@ -55,7 +55,7 @@ function ForgotPasswordPage() {
             </Text>
           </VStack>
           <form onSubmit={handleSubmit}>
-            <VStack spacing={4}>
+            <VStack gap={4}>
               <Input
                 type="email"
                 placeholder="you@domain.com"

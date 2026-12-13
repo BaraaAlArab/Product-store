@@ -100,7 +100,7 @@ function ProfilePage() {
           <Heading size="md" mb={4}>
             Quick links
           </Heading>
-          <VStack align="stretch" spacing={3}>
+          <VStack align="stretch" gap={3}>
             <Link to="/track">
               <Button w="full" variant="outline">Track an order</Button>
             </Link>
@@ -127,7 +127,7 @@ function ProfilePage() {
           {orders.length === 0 ? (
             <Text color="gray.500">No purchases yet.</Text>
           ) : (
-            <VStack align="stretch" spacing={4}>
+            <VStack align="stretch" gap={4}>
               {orders.map((order) => (
                 <Box key={order._id} p={4} rounded="lg" border="1px solid" borderColor="gray.200" _dark={{ borderColor: "gray.700" }}>
                   <HStack justify="space-between" mb={3} wrap="wrap" gap={2}>
@@ -137,7 +137,7 @@ function ProfilePage() {
                         {new Date(order.createdAt).toLocaleDateString()}
                       </Text>
                     </Box>
-                    <Badge colorScheme={statusColor[order.status] || "gray"} rounded="full" px={2}>
+                    <Badge colorPalette={statusColor[order.status] || "gray"} rounded="full" px={2}>
                       {order.status}
                     </Badge>
                   </HStack>

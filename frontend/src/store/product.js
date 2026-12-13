@@ -10,8 +10,16 @@ export const useProductStore = create((set) => ({
   loading: false,
   setProducts: (products) => set({products}),
   createProduct: async (newProduct) => {
-    if (!newProduct.name || !newProduct.image || newProduct.price === "") {
-      return {success: false, message: "Please fill in name, price and image."};
+    if (
+      !newProduct.name ||
+      !newProduct.image ||
+      newProduct.price === "" ||
+      !(Number(newProduct.price) > 0)
+    ) {
+      return {
+        success: false,
+        message: "Name, image and a price greater than 0 are required.",
+      };
     }
     try {
       const res = await fetch("/api/products", {
@@ -77,6 +85,16 @@ export const useProductStore = create((set) => ({
     }
   },
   UpdateProduct: async (pid, updatedProduct) => {
+    if (
+      !updatedProduct.name?.trim() ||
+      !updatedProduct.image?.trim() ||
+      !(Number(updatedProduct.price) > 0)
+    ) {
+      return {
+        success: false,
+        message: "Name, image and a price greater than 0 are required.",
+      };
+    }
     const payload = {
       name: updatedProduct.name,
       price: Number(updatedProduct.price),
@@ -84,7 +102,12 @@ export const useProductStore = create((set) => ({
       category: updatedProduct.category,
       description: updatedProduct.description,
       stock: Number(updatedProduct.stock ?? 0),
-      oldPrice: updatedProduct.oldPrice ? Number(updatedProduct.oldPrice) : undefined,
+      // null clears the discount; undefined would be dropped by JSON.stringify.
+      oldPrice:
+        updatedProduct.oldPrice === "" || updatedProduct.oldPrice == null
+          ? null
+          : Number(updatedProduct.oldPrice),
+      onSale: Boolean(updatedProduct.onSale),
     };
     try {
       const res = await fetch(`/api/products/${pid}`, {

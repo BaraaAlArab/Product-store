@@ -4,7 +4,7 @@ import {Link} from "react-router-dom";
 function StorePage() {
   return (
     <Container maxW="container.xl" py={12} className="anim-fade-in-up">
-      <VStack spacing={8}>
+      <VStack gap={8}>
         <Heading as="h1" size="2xl">
           Purchase Page
         </Heading>

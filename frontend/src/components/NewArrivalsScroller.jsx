@@ -68,9 +68,9 @@ function NewArrivalsScroller({products}) {
                       {product.name}
                     </Text>
                     {product.badge ? (
-                      <Badge colorScheme="orange" rounded="full" fontSize="10px">SALE</Badge>
+                      <Badge colorPalette="orange" rounded="full" fontSize="10px">SALE</Badge>
                     ) : (
-                      <Badge colorScheme="green" rounded="full" fontSize="10px">
+                      <Badge colorPalette="green" rounded="full" fontSize="10px">
                         <Icon as={HiOutlineSparkles} /> NEW
                       </Badge>
                     )}

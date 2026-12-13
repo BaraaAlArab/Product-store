@@ -267,6 +267,12 @@ export const updateUser = async (req, res) => {
     const { password, ...safeUser } = saved.toObject();
     res.status(200).json(safeUser);
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "Email already in use" });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: "Server error" });
   }
 };

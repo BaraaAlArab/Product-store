@@ -45,8 +45,8 @@ const sections = [
 function DocumentationPage() {
   return (
     <Container maxW="container.lg" py={12} className="anim-fade-in-up">
-      <VStack spacing={10}>
-        <VStack spacing={3} textAlign="center">
+      <VStack gap={10}>
+        <VStack gap={3} textAlign="center">
           <Heading fontFamily="var(--font-heading)" size="2xl">
             <span className="gradient-text">Documentation</span>
           </Heading>

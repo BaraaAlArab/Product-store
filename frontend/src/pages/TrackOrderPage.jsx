@@ -68,7 +68,6 @@ function TrackOrderPage() {
   // immediately, not wait for the user to press Track again.
   useEffect(() => {
     if (paramTracking) runTrack(paramTracking);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramTracking]);
 
   const stepIndex = order
@@ -81,7 +80,7 @@ function TrackOrderPage() {
 
   return (
     <Container maxW="container.lg" py={12} className="anim-fade-in-up">
-      <VStack spacing={10}>
+      <VStack gap={10}>
         <Heading fontFamily="var(--font-heading)" textAlign="center">
           <span className="gradient-text">Track your order</span>
         </Heading>
@@ -119,7 +118,7 @@ function TrackOrderPage() {
                 <Text fontSize="sm" color="gray.500">Tracking number</Text>
                 <Text fontWeight="bold" fontFamily="var(--font-heading)">{order.trackingNumber}</Text>
               </Box>
-              <Badge colorScheme={statusMeta[order.status]?.color || "gray"} rounded="full" px={3} py={1} fontSize="sm">
+              <Badge colorPalette={statusMeta[order.status]?.color || "gray"} rounded="full" px={3} py={1} fontSize="sm">
                 {statusMeta[order.status]?.label || order.status}
               </Badge>
             </Flex>

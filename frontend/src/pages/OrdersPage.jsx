@@ -30,7 +30,7 @@ function OrdersPage() {
 
   return (
     <Container maxW="container.lg" py={12} className="anim-fade-in-up">
-      <VStack spacing={8} align="stretch">
+      <VStack gap={8} align="stretch">
         <Heading fontFamily="var(--font-heading)" textAlign="center">
           <span className="gradient-text">My Orders</span>
         </Heading>
@@ -48,7 +48,7 @@ function OrdersPage() {
             </Link>
           </Flex>
         ) : (
-          <VStack spacing={5} align="stretch">
+          <VStack gap={5} align="stretch">
             {orders.map((order) => (
               <Box key={order._id} p={{base: 4, sm: 6}} rounded="2xl" bg="white" _dark={{bg: "gray.900", borderColor: "gray.800"}} border="1px solid" borderColor="gray.100">
                 <Flex justify="space-between" wrap="wrap" gap={3} mb={4}>
@@ -62,7 +62,7 @@ function OrdersPage() {
                       {order.trackingNumber}
                     </Text>
                   </Box>
-                  <Badge colorScheme={statusColor[order.status] || "gray"} rounded="full" px={3} py={1} alignSelf="center">
+                  <Badge colorPalette={statusColor[order.status] || "gray"} rounded="full" px={3} py={1} alignSelf="center">
                     {order.status}
                   </Badge>
                 </Flex>
@@ -84,8 +84,8 @@ function OrdersPage() {
                   <Flex gap={4} align="center">
                     <Text fontWeight="800" fontSize="lg" className="gradient-text">${order.total}</Text>
                     <Link to={`/track/${order.trackingNumber}`}>
-                      <Button size="sm" variant="outline" leftIcon={<Icon as={HiOutlineTruck} />}>
-                        Track
+                      <Button size="sm" variant="outline">
+                        <Icon as={HiOutlineTruck} /> Track
                       </Button>
                     </Link>
                   </Flex>
