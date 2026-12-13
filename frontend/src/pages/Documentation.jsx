@@ -38,7 +38,7 @@ const sections = [
   {
     icon: HiOutlineShieldCheck,
     title: "Password recovery",
-    body: "Forgot your password? Use the Forgot password link under Sign in. You'll get a reset link to set a new password.",
+    body: "Forgot your password? Use the Forgot password link under Sign in. We email you a 6-digit code — enter it with your new password to finish.",
   },
 ];
 

@@ -54,6 +54,11 @@ const userSchema = new Mongoose.Schema(
       type: Date,
       select: false,
     },
+    resetPasswordAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
 
   },
   {timestamps: true},

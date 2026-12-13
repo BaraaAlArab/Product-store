@@ -85,17 +85,18 @@ export const sendContactNotification = async (msg) => {
   );
 };
 
-export const sendPasswordResetEmail = async (email, resetUrl) => {
+export const sendPasswordResetCode = async (email, code) => {
   if (!process.env.RESEND_API_KEY) {
-    console.warn("[mailer] RESEND_API_KEY is missing — password reset email not sent.");
+    console.warn("[mailer] RESEND_API_KEY is missing — password reset code not sent.");
     return;
   }
   await sendWithRetry(
     {
       to: email,
-      subject: "Reset your Product Store password",
+      subject: "Your Product Store password reset code",
       text:
-        `Use this link to reset your password (valid for 1 hour):\n\n${resetUrl}\n\n` +
+        `Your password reset code is:\n\n${code}\n\n` +
+        "It expires in 10 minutes and can be used once.\n" +
         "If you did not request this, you can ignore this email.",
     },
     "Password reset email"

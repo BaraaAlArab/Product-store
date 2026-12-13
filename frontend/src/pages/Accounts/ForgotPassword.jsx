@@ -1,34 +1,40 @@
 import {Box, Button, Container, Heading, Input, Text, VStack} from "@chakra-ui/react";
 import {useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {toaster} from "../../components/ui/toaster.jsx";
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email) {
+    if (!email.trim()) {
       toaster.create({title: "Email required", type: "error", duration: 3000});
       return;
     }
     setSubmitting(true);
-    setMessage("");
     try {
       const res = await fetch("/api/users/forgot-password", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({email}),
+        body: JSON.stringify({email: email.trim()}),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toaster.create({title: "Error", description: data.message, type: "error", duration: 4000});
-      } else {
-        setMessage(data.message);
-        toaster.create({title: "Reset link sent", type: "success", duration: 4000});
+        return;
       }
+      toaster.create({
+        title: "Code sent",
+        description: "If that email exists, a 6-digit code is on its way.",
+        type: "success",
+        duration: 4000,
+      });
+      // devCode is only returned outside production — handy while testing
+      // without an email provider configured.
+      navigate("/reset-password", {state: {email: email.trim(), devCode: data.devResetCode}});
     } catch {
       toaster.create({title: "Network error", type: "error", duration: 4000});
     } finally {
@@ -45,7 +51,7 @@ function ForgotPasswordPage() {
               <span className="gradient-text">Forgot password?</span>
             </Heading>
             <Text fontSize="sm" color="gray.500" textAlign="center">
-              Enter your email and we will send you a reset link.
+              Enter your email and we will send you a 6-digit reset code.
             </Text>
           </VStack>
           <form onSubmit={handleSubmit}>
@@ -59,13 +65,10 @@ function ForgotPasswordPage() {
                 _dark={{bg: "gray.900"}}
               />
               <Button className="btn-gradient" type="submit" w="full" rounded="xl" loading={submitting} loadingText="Sending…">
-                Send reset link
+                Send reset code
               </Button>
             </VStack>
           </form>
-          {message && (
-            <Text fontSize="sm" color="green.500" textAlign="center">{message}</Text>
-          )}
           <Text fontSize="sm" textAlign="center" color="gray.500">
             Remembered it?{" "}
             <Link to="/account" style={{color: "#0d9488", fontWeight: 600}}>Sign in</Link>

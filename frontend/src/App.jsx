@@ -64,7 +64,7 @@ function App() {
           <Route path="/track" element={<TrackOrderPage />} />
           <Route path="/track/:trackingNumber" element={<TrackOrderPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/documentation" element={<DocumentationPage />} />
           <Route path="/contact" element={<ContactPage />} />
         </Routes>
