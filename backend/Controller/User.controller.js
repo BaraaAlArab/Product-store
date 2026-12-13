@@ -2,16 +2,11 @@ import User from "../models/User.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import { sendPasswordResetCode } from "../config/mailer.js";
+import { sendPasswordResetEmail } from "../config/mailer.js";
 
 // The schema lowercases/trims emails on save, but query filters bypass schema
 // setters — so input must be normalised before every lookup.
 const normalizeEmail = (value) => String(value ?? "").trim().toLowerCase();
-
-// Password reset: a 6-digit code is emailed, then exchanged for a new password.
-const RESET_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_RESET_ATTEMPTS = 5;
-const hashCode = (code) => crypto.createHash("sha256").update(code).digest("hex");
 
 // Register (default client)
 
@@ -115,102 +110,81 @@ export const getMe = async (req, res) => {
   }
 };
 
-// Forgot password — emails a 6-digit reset code
+// Forgot password — generates a reset token
+//I want to make sure if this email is already registered or not, but I want it to show to let the user know that if the email is registered, a reset link will be sent. 
+
 export const forgotPassword = async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
     if (!email) return res.status(400).json({ message: "Email is required" });
-
     const user = await User.findOne({ email });
     if (!user) {
       // Do not reveal whether the email exists
       return res.status(200).json({
-        message: "If that email exists, a 6-digit reset code has been sent.",
+        message: "If that email exists, a password reset link has been sent.",
       });
     }
 
-    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-    user.resetPasswordToken = hashCode(code);
-    user.resetPasswordExpire = new Date(Date.now() + RESET_CODE_TTL_MS);
-    user.resetPasswordAttempts = 0;
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+    user.resetPasswordExpire = Date.now() + 60 * 60 * 1000; // 1 hour
     await user.save();
 
+    // The reset page lives on the frontend, which may run on a different
+    // origin than the API (dev: 5173 vs 5000). CLIENT_URL makes the link correct.
+    const clientUrl = (
+      process.env.CLIENT_URL ||
+      (process.env.NODE_ENV !== "production"
+        ? "http://localhost:5173"
+        : `${req.protocol}://${req.get("host")}`)
+    ).replace(/\/+$/, "");
+    const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
+
     // Fire-and-forget: Resend retries in the background so the response stays fast.
-    sendPasswordResetCode(email, code).catch((error) =>
+    sendPasswordResetEmail(email, resetUrl).catch((error) =>
       console.error("Password reset email crashed:", error.message)
     );
 
-    // Development convenience only — never print a live code in production.
+    // Development convenience only — never print a live reset token in production.
     if (process.env.NODE_ENV !== "production") {
-      console.log(`\n[Password Reset] code for ${email}: ${code}\n`);
+      console.log(`\n[Password Reset] ${resetUrl}\n`);
     }
 
     res.status(200).json({
-      message: "If that email exists, a 6-digit reset code has been sent.",
-      devResetCode: process.env.NODE_ENV !== "production" ? code : undefined,
+      message: "If that email exists, a password reset link has been sent.",
+      devResetUrl: process.env.NODE_ENV !== "production" ? resetUrl : undefined,
     });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }
 };
 
-// Reset password by exchanging the emailed code for a new password
+// Reset password with token
 export const resetPassword = async (req, res) => {
   try {
-    const email = normalizeEmail(req.body.email);
-    const code = String(req.body.code ?? "").trim();
+    const { token } = req.params;
     const { newPassword } = req.body;
 
-    if (!email || !/^\d{6}$/.test(code) || !newPassword) {
-      return res
-        .status(400)
-        .json({ message: "Email, 6-digit code and new password are required" });
-    }
+    if (!newPassword) return res.status(400).json({ message: "New password is required" });
 
-    const user = await User.findOne({ email }).select(
-      "+password +resetPasswordToken +resetPasswordExpire +resetPasswordAttempts"
-    );
-    const invalidCode = () =>
-      res.status(400).json({ message: "Invalid or expired code" });
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
 
-    if (!user || !user.resetPasswordToken || !user.resetPasswordExpire) {
-      return invalidCode();
-    }
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    }).select("+password +resetPasswordToken +resetPasswordExpire");
 
-    if (user.resetPasswordExpire.getTime() < Date.now()) {
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpire = undefined;
-      user.resetPasswordAttempts = 0;
-      await user.save();
-      return invalidCode();
-    }
-
-    if ((user.resetPasswordAttempts || 0) >= MAX_RESET_ATTEMPTS) {
-      return res
-        .status(429)
-        .json({ message: "Too many attempts. Request a new code." });
-    }
-
-    // Constant-time comparison; both sides are fixed-length SHA-256 hex digests.
-    const expected = Buffer.from(user.resetPasswordToken, "hex");
-    const actual = Buffer.from(hashCode(code), "hex");
-    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
-      user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
-      await user.save();
-      return invalidCode();
+    if (!user) {
+      return res.status(400).json({ message: "Invalid or expired reset token" });
     }
 
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
-    user.resetPasswordAttempts = 0;
     await user.save();
 
     res.status(200).json({ message: "Password reset successfully. You can now sign in." });
   } catch (error) {
-    if (error.name === "ValidationError") {
-      return res.status(400).json({ message: error.message });
-    }
     res.status(500).json({ message: "Server error" });
   }
 };
