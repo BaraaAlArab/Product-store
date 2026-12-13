@@ -1,19 +1,24 @@
 import Product from "../models/Product.model.js";
 import mongoose from "mongoose";
 
+// User input goes into a RegExp, so characters like "(" or "*" must be escaped
+// or the query throws (and pathological input can cause ReDoS).
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const getProducts = async (req, res) => {
   try {
-    const {search, category, limit = 50} = req.query;
+    const {search, category} = req.query;
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
     const filter = {};
 
     if (search) {
-      filter.name = {$regex: search, $options: "i"};
+      filter.name = {$regex: escapeRegex(String(search)), $options: "i"};
     }
     if (category) {
       filter.category = category;
     }
 
-    const products = await Product.find(filter).sort({createdAt: -1}).limit(Number(limit));
+    const products = await Product.find(filter).sort({createdAt: -1}).limit(limit);
     res.status(200).json({success: true, data: products});
   } catch (error) {
     console.log("error in fetching products:", error.message);

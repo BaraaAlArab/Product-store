@@ -2,12 +2,18 @@ import User from "../models/User.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { sendPasswordResetEmail } from "../config/mailer.js";
+
+// The schema lowercases/trims emails on save, but query filters bypass schema
+// setters — so input must be normalised before every lookup.
+const normalizeEmail = (value) => String(value ?? "").trim().toLowerCase();
 
 // Register (default client)
 
 export const registerClient = async (req, res) => {
   try {
-    const {name,telephone,DOB, email, password } = req.body;
+    const {name,telephone,DOB, password } = req.body;
+    const email = normalizeEmail(req.body.email);
     if (!name || !telephone || !email || !password) {
       return res.status(400).json({ message: "Please provide all required fields" });
     }
@@ -32,7 +38,8 @@ export const registerClient = async (req, res) => {
 // Login
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     const user = await User.findOne({ email }).select("+password");
     if (!user) return res.status(401).json({ message: "Invalid credentials" });
@@ -106,7 +113,7 @@ export const getMe = async (req, res) => {
 // Forgot password — generates a reset token
 export const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
     if (!email) return res.status(400).json({ message: "Email is required" });
 
     const user = await User.findOne({ email });
@@ -122,12 +129,26 @@ export const forgotPassword = async (req, res) => {
     user.resetPasswordExpire = Date.now() + 60 * 60 * 1000; // 1 hour
     await user.save();
 
-    const resetUrl = `${req.protocol}://${req.get("host")}/reset-password/${resetToken}`;
+    // The reset page lives on the frontend, which may run on a different
+    // origin than the API (dev: 5173 vs 5000). CLIENT_URL makes the link correct.
+    const clientUrl = (
+      process.env.CLIENT_URL ||
+      (process.env.NODE_ENV !== "production"
+        ? "http://localhost:5173"
+        : `${req.protocol}://${req.get("host")}`)
+    ).replace(/\/+$/, "");
+    const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
 
-    // No email service configured — log the link so it is usable in development
-    console.log(`\n[Password Reset] ${resetUrl}\n`);
+    // Fire-and-forget: Resend retries in the background so the response stays fast.
+    sendPasswordResetEmail(email, resetUrl).catch((error) =>
+      console.error("Password reset email crashed:", error.message)
+    );
 
-    // In production you would send resetUrl via email here (nodemailer / provider)
+    // Development convenience only — never print a live reset token in production.
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`\n[Password Reset] ${resetUrl}\n`);
+    }
+
     res.status(200).json({
       message: "If that email exists, a password reset link has been sent.",
       devResetUrl: process.env.NODE_ENV !== "production" ? resetUrl : undefined,

@@ -18,13 +18,20 @@ A full-stack product store: Express + MongoDB backend, React (Vite) + Chakra UI 
 
 2. Configure the environment
 
-   Copy `backend/.env.example` to `backend/.env` and fill in a real `JWT_SECRET`:
+   Create `backend/.env` and fill in `MONGO_URI`, a real `JWT_SECRET`, and — if
+   you want contact and password-reset emails — a `RESEND_API_KEY` plus
+   `CONTACT_TO`:
 
-   ```bash
-   cp backend/.env.example backend/.env
+   ```env
+   MONGO_URI=mongodb://127.0.0.1:27017/product-store
+   JWT_SECRET=<long random string>
+   RESEND_API_KEY=
+   CONTACT_TO=you@example.com
+   CLIENT_URL=http://localhost:5173
    ```
 
-   The `.env` file is gitignored — never commit real secrets.
+   The `.env` file is gitignored — never commit real secrets. The server refuses
+   to start if `MONGO_URI` or `JWT_SECRET` is missing.
 
 3. Create the first admin (optional, do it once)
 

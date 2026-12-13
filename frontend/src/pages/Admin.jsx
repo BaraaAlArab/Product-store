@@ -55,10 +55,14 @@ function Admin() {
   const isAdmin = currentUser?.role === "admin";
 
   useEffect(() => {
+    if (!token) {
+      navigate("/account", { replace: true });
+      return;
+    }
     if (currentUser && !isAdmin) {
       navigate("/");
     }
-  }, [currentUser, isAdmin, navigate]);
+  }, [token, currentUser, isAdmin, navigate]);
 
   const fetchUsers = async () => {
     try {
@@ -105,6 +109,7 @@ function Admin() {
   };
 
   useEffect(() => {
+    if (!token) return;
     fetchUsers();
     fetchOrders();
     fetchMessages();

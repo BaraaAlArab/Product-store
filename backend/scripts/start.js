@@ -3,13 +3,15 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const backendDir = path.resolve(__dirname, "..");
-const envPath = path.join(backendDir, ".env");
-const examplePath = path.join(backendDir, ".env.example");
+const envPath = path.resolve(__dirname, "..", ".env");
 
-if (fs.existsSync(envPath)) {
-  console.log("backend/.env already exists - leaving it untouched.");
-} else {
-  fs.copyFileSync(examplePath, envPath);
-  console.log("Created backend/.env from .env");
+if (!fs.existsSync(envPath)) {
+  console.error(
+    "backend/.env is missing. Create it with at least:\n" +
+      "  MONGO_URI=mongodb://127.0.0.1:27017/product-store\n" +
+      "  JWT_SECRET=<long random string>\n"
+  );
+  process.exit(1);
 }
+
+console.log("backend/.env found.");

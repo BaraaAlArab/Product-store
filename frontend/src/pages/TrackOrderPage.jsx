@@ -12,7 +12,7 @@ import {
   Badge,
   Separator,
 } from "@chakra-ui/react";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {toaster} from "../components/ui/toaster.jsx";
 import {HiOutlineTruck, HiOutlineMagnifyingGlass, HiOutlineCheckCircle} from "react-icons/hi2";
@@ -34,17 +34,18 @@ function TrackOrderPage() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
-  const handleTrack = async (e) => {
-    e?.preventDefault();
-    if (!trackingNumber.trim()) {
+  const runTrack = async (value) => {
+    const query = String(value ?? "").trim();
+    if (!query) {
       toaster.create({title: "Tracking number required", type: "error", duration: 3000});
       return;
     }
+    setTrackingNumber(query);
     setLoading(true);
     setSearched(true);
     setOrder(null);
     try {
-      const res = await fetch(`/api/orders/track/${trackingNumber.trim()}`);
+      const res = await fetch(`/api/orders/track/${encodeURIComponent(query)}`);
       const data = await res.json();
       if (!res.ok) {
         toaster.create({title: "Not found", description: data.message || "No order with that tracking number.", type: "error", duration: 4000});
@@ -57,6 +58,18 @@ function TrackOrderPage() {
       setLoading(false);
     }
   };
+
+  const handleTrack = (e) => {
+    e?.preventDefault();
+    runTrack(trackingNumber);
+  };
+
+  // Arriving from checkout (/track/:trackingNumber) should show the order
+  // immediately, not wait for the user to press Track again.
+  useEffect(() => {
+    if (paramTracking) runTrack(paramTracking);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramTracking]);
 
   const stepIndex = order
     ? order.status === "cancelled"
@@ -127,9 +140,9 @@ function TrackOrderPage() {
             <Separator my={4} />
 
             <Flex justify="space-between" mb={4}>
-              <Text color="gray.500">Shipped to</Text>
+              <Text color="gray.500">Order placed</Text>
               <Text fontWeight="medium" textAlign="right">
-                {order.shipping.name}, {order.shipping.address}, {order.shipping.city}
+                {new Date(order.createdAt).toLocaleString()}
               </Text>
             </Flex>
 

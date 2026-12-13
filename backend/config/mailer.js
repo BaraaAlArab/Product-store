@@ -4,6 +4,7 @@
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const CONTACT_TO = () => process.env.CONTACT_TO || process.env.GMAIL_USER;
+const SENDER = "Product Store <onboarding@resend.dev>";
 
 const state = (v) => (v ? `set (length=${v.length})` : "MISSING");
 
@@ -13,11 +14,11 @@ export const verifyMailer = async () => {
       `CONTACT_TO=${state(CONTACT_TO())}`
   );
   if (!process.env.RESEND_API_KEY) {
-    console.error("[mailer] RESEND_API_KEY is missing — contact emails will not be sent.");
+    console.error("[mailer] RESEND_API_KEY is missing — contact and reset emails will not be sent.");
     return;
   }
   if (!CONTACT_TO()) {
-    console.error("[mailer] CONTACT_TO is missing — nowhere to send notifications.");
+    console.error("[mailer] CONTACT_TO is missing — nowhere to send contact notifications.");
     return;
   }
   console.log("[mailer] Email transport ready (Resend HTTPS API).");
@@ -25,7 +26,7 @@ export const verifyMailer = async () => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const sendOnce = async (msg) => {
+const sendOnce = async (message) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
@@ -36,11 +37,11 @@ const sendOnce = async (msg) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Product Store <onboarding@resend.dev>",
-        to: [CONTACT_TO()],
-        reply_to: msg.email,
-        subject: `[Product Store] New contact message from ${msg.name}`,
-        text: `Name: ${msg.name}\nEmail: ${msg.email}\n\n${msg.message}`,
+        from: SENDER,
+        to: [message.to],
+        reply_to: message.replyTo,
+        subject: message.subject,
+        text: message.text,
       }),
       signal: controller.signal,
     });
@@ -56,17 +57,47 @@ const sendOnce = async (msg) => {
 
 // Background send with a short retry (network hiccups only — Resend is not IP
 // blocked like Gmail, so a couple of quick retries is enough).
-export const sendContactNotification = async (msg) => {
+const sendWithRetry = async (message, label) => {
   const delays = [0, 5000, 15000];
   for (let attempt = 1; attempt <= delays.length; attempt++) {
     if (delays[attempt - 1]) await sleep(delays[attempt - 1]);
     try {
-      const info = await sendOnce(msg);
-      console.log(`Email sent OK (attempt ${attempt}/${delays.length}):`, info.id, "->", CONTACT_TO());
+      const info = await sendOnce(message);
+      console.log(`${label} sent OK (attempt ${attempt}/${delays.length}):`, info.id, "->", message.to);
       return;
     } catch (error) {
-      console.log(`Email attempt ${attempt}/${delays.length} failed:`, error.message);
+      console.log(`${label} attempt ${attempt}/${delays.length} failed:`, error.message);
     }
   }
-  console.error("Email notification abandoned — message from", msg.email, "is still in the admin dashboard.");
+  console.error(`${label} abandoned — check RESEND_API_KEY and the Resend dashboard.`);
+};
+
+export const sendContactNotification = async (msg) => {
+  if (!process.env.RESEND_API_KEY || !CONTACT_TO()) return;
+  await sendWithRetry(
+    {
+      to: CONTACT_TO(),
+      replyTo: msg.email,
+      subject: `[Product Store] New contact message from ${msg.name}`,
+      text: `Name: ${msg.name}\nEmail: ${msg.email}\n\n${msg.message}`,
+    },
+    "Contact email"
+  );
+};
+
+export const sendPasswordResetEmail = async (email, resetUrl) => {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("[mailer] RESEND_API_KEY is missing — password reset email not sent.");
+    return;
+  }
+  await sendWithRetry(
+    {
+      to: email,
+      subject: "Reset your Product Store password",
+      text:
+        `Use this link to reset your password (valid for 1 hour):\n\n${resetUrl}\n\n` +
+        "If you did not request this, you can ignore this email.",
+    },
+    "Password reset email"
+  );
 };

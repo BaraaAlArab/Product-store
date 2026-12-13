@@ -26,7 +26,7 @@ const orderSchema = new mongoose.Schema(
       enum: ["pending", "processing", "shipped", "delivered", "cancelled"],
       default: "pending",
     },
-    trackingNumber: { type: String, sparse: true, index: true },
+    trackingNumber: { type: String, unique: true, sparse: true },
     shipping: {
       name: { type: String, required: true },
       address: { type: String, required: true },

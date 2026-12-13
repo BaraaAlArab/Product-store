@@ -1,6 +1,6 @@
 import {Box, Button, Container, Heading, Text, VStack, Flex, Badge, Spinner, Separator, Icon} from "@chakra-ui/react";
 import {useEffect, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, Navigate} from "react-router-dom";
 import {HiOutlineTruck, HiOutlineShoppingBag} from "react-icons/hi2";
 
 const statusColor = {
@@ -24,6 +24,9 @@ function OrdersPage() {
       .then((data) => setOrders(data.orders || []))
       .catch(() => setOrders([]));
   }, [token]);
+
+  // Order history is private: send guests to sign in instead of spinning forever.
+  if (!token) return <Navigate to="/account" replace />;
 
   return (
     <Container maxW="container.lg" py={12} className="anim-fade-in-up">

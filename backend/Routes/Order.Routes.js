@@ -8,11 +8,12 @@ import {
   updateOrderStatus,
 } from "../Controller/Order.controller.js";
 import { protect, authorize } from "../middleware/auth.js";
+import { trackLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
-// Public: track by tracking number (no auth needed to look up)
-router.get("/track/:trackingNumber", trackOrder);
+// Public: track by tracking number (minimal data, rate-limited)
+router.get("/track/:trackingNumber", trackLimiter, trackOrder);
 
 // Admin Only (keep above "/:id" so "admin" doesn't match the id param)
 router.get("/admin/all", protect, authorize("admin"), getAllOrders);
