@@ -5,6 +5,8 @@ import {
   signoutUser,
   changepassword,
   getMe,
+  updateProfile,
+  updateAvatar,
   getAllUsers,
   updateUser,
   deleteUser,
@@ -25,6 +27,8 @@ router.post("/reset-password", authLimiter, resetPassword);
 
 // Authenticated
 router.get("/me", protect, getMe);
+router.put("/me", protect, updateProfile);
+router.put("/me/avatar", protect, updateAvatar);
 router.post("/changePassword", protect, changepassword);
 
 // Admin Only

@@ -24,6 +24,11 @@ const userSlice = createSlice({
             state.loading = false;
             state.error = action.payload;
         },
+        updateCurrentUser: (state, action) => {
+            if (state.currentUser) {
+                state.currentUser = {...state.currentUser, ...action.payload};
+            }
+        },
         logout: (state) => {
             state.currentUser = null;
             state.token = null;
@@ -32,5 +37,5 @@ const userSlice = createSlice({
     },
     
 });
-export const {loginStart, loginSuccess, loginFailure, logout} = userSlice.actions;
+export const {loginStart, loginSuccess, loginFailure, updateCurrentUser, logout} = userSlice.actions;
 export default userSlice.reducer;

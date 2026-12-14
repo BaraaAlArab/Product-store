@@ -4,6 +4,7 @@ import request from "supertest";
 import "./helpers.js";
 import { authorize } from "../middleware/auth.js";
 import { publicOrder } from "../Controller/Order.controller.js";
+import { normalizePhone } from "../utils/phone.js";
 
 const {default: app} = await import("../server.js");
 
@@ -21,9 +22,43 @@ test("malformed JSON is rejected with 400, not 500", async () => {
   assert.equal(res.status, 400);
 });
 
+test("phone numbers normalise to international format", () => {
+  assert.equal(normalizePhone("+961 70 123 456"), "+96170123456");
+  assert.equal(normalizePhone("  +961-70-123-456  "), "+96170123456");
+  assert.equal(normalizePhone("+961 (70) 123.456"), "+96170123456");
+  assert.equal(normalizePhone("+1 555 0100"), "+15550100");
+
+  assert.equal(normalizePhone("70 123 456"), null);
+  assert.equal(normalizePhone("00961 70 123 456"), null);
+  assert.equal(normalizePhone("+961 70"), null);
+  assert.equal(normalizePhone("+0123456789"), null);
+  assert.equal(normalizePhone(null), null);
+});
+
+test("registration requires a country code on the phone number", async () => {
+  const res = await request(app).post("/api/users/register").send({
+    name: "No Country Code",
+    email: "no-country-code@example.com",
+    telephone: "70 123 456",
+    password: "TestPass1",
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /country code/i);
+});
+
 test("protected endpoints reject missing tokens", async () => {
   const me = await request(app).get("/api/users/me");
   assert.equal(me.status, 401);
+
+  const avatar = await request(app)
+    .put("/api/users/me/avatar")
+    .send({avatar: ""});
+  assert.equal(avatar.status, 401);
+
+  const profile = await request(app)
+    .put("/api/users/me")
+    .send({name: "New name"});
+  assert.equal(profile.status, 401);
 
   const update = await request(app)
     .put("/api/products/6500000000000000000000a1")

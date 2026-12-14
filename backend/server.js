@@ -25,7 +25,9 @@ if (process.env.NODE_ENV === "production") {
 }
 
 app.use(cors(buildCorsOptions()));
-app.use(express.json()); // Accept JSON data
+// 1 MB covers a 512 KB avatar once it is base64-encoded inside JSON; other
+// endpoints never need more than a few KB.
+app.use(express.json({ limit: "1mb" })); // Accept JSON data
 
 // Prevent browser caching of API responses (avoids stale 304 responses)
 app.use("/api", (req, res, next) => {

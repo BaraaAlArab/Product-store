@@ -11,11 +11,18 @@ const userSchema = new Mongoose.Schema(
     telephone:{
       type: String,
       required: true,
+      unique: true,
       trim: true,
     },
     DOB:{
       type: Date,
     },   
+    address: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: [300, "Address must be 300 characters or less"],
+    },
     email: {
       type: String,
       required: true,

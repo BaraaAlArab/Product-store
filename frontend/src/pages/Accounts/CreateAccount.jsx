@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import {  useNavigate } from "react-router-dom";
+import { normalizePhone, PHONE_FORMAT_MESSAGE } from "../../utils/phone.js";
 
 const styles = {
     page: {
@@ -100,6 +101,7 @@ function CreateAccount() {
         if (password.length < 8) errs.password = "Password must be at least 8 characters.";
         if (password !== confirm) errs.confirm = "Passwords do not match.";
         if (!phone.trim()) errs.phone = "Phone number is required.";
+        else if (!normalizePhone(phone)) errs.phone = PHONE_FORMAT_MESSAGE;
         return errs;
     }
 
@@ -115,7 +117,7 @@ function CreateAccount() {
 const res = await fetch("/api/users/register", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, email, password, DOB: birthdate, telephone: phone }),
+                body: JSON.stringify({ name, email, password, DOB: birthdate, telephone: normalizePhone(phone) }),
             });
 
             if (!res.ok) {
@@ -231,6 +233,9 @@ const res = await fetch("/api/users/register", {
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="+961 70 123 456"
                         />
+                        <div style={{ ...styles.smallMuted, marginTop: 4 }}>
+                            Include your country code (e.g. +961 for Lebanon).
+                        </div>
                         {errorFields.phone && <div style={styles.error}>{errorFields.phone}</div>}
 
                         <div style={{ height: 12 }} />

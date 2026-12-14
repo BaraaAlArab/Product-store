@@ -120,6 +120,8 @@ or orders.
 | POST   | `/api/users/forgot-password`   | public   | Email a reset code   |
 | POST   | `/api/users/reset-password`    | public   | Code + new password  |
 | GET    | `/api/users/me`                | any user | Current user         |
+| PUT    | `/api/users/me`                | any user | Update own profile   |
+| PUT    | `/api/users/me/avatar`         | any user | Set/remove avatar    |
 | POST   | `/api/users/changePassword`    | any user | Change password      |
 | GET    | `/api/products`                | public   | List products        |
 | POST   | `/api/products`                | admin    | Create product       |
@@ -134,3 +136,7 @@ or orders.
 | GET    | `/api/users/admin/users`       | admin    | List all users       |
 | PUT    | `/api/users/admin/users/:id`   | admin    | Update a user        |
 | DELETE | `/api/users/admin/users/:id`   | admin    | Delete a user        |
+
+Phone numbers must include the country calling code and are stored in
+international form, e.g. `+961 70 123 456` → `+96170123456`. Both email and
+phone number are unique, so the same values cannot be used by two accounts.

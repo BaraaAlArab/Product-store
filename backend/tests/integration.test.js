@@ -29,6 +29,20 @@ if (!TEST_URI) {
   const email = `client-${stamp}@example.com`;
   const adminEmail = `admin-${stamp}@example.com`;
   const unknownEmail = `nobody-${stamp}@example.com`;
+  const otherEmail = `other-${stamp}@example.com`;
+  // Shared suffix with different mobile prefixes keeps every test number
+  // unique while still exercising real +961 formatting.
+  const phoneSuffix = String(Math.floor(100000 + Math.random() * 900000));
+  const phone = `+961 70 ${phoneSuffix}`;
+  const compactPhone = `+96170${phoneSuffix}`;
+  const secondPhone = `+961 71 ${phoneSuffix}`;
+  const updatedPhone = `+961 79 ${phoneSuffix}`;
+  const compactUpdatedPhone = `+96179${phoneSuffix}`;
+  const adminPhone = `+96176${phoneSuffix}`;
+
+  // 1x1 PNG, used to exercise the avatar endpoint without image tooling.
+  const TINY_PNG =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
 
   const createdUserIds = [];
   const createdProductIds = [];
@@ -58,7 +72,7 @@ if (!TEST_URI) {
   test("register creates a client account", async () => {
     const res = await request(app).post("/api/users/register").send({
       name: "Test Client",
-      telephone: "555-0100",
+      telephone: phone,
       email,
       password: "TestPass1",
     });
@@ -66,6 +80,8 @@ if (!TEST_URI) {
 
     const user = await User.findOne({email});
     assert.ok(user);
+    // Stored in canonical form for reliable uniqueness checks.
+    assert.equal(user.telephone, compactPhone);
     createdUserIds.push(user._id);
     // Password is hashed, never stored in plain text.
     assert.notEqual(user.password, "TestPass1");
@@ -74,11 +90,37 @@ if (!TEST_URI) {
   test("duplicate email registration is rejected", async () => {
     const res = await request(app).post("/api/users/register").send({
       name: "Duplicate",
-      telephone: "555-0101",
+      telephone: "+961 72 " + phoneSuffix,
       email: email.toUpperCase(),
       password: "TestPass1",
     });
     assert.equal(res.status, 400);
+    assert.match(res.body.message, /email is already registered/i);
+  });
+
+  test("duplicate phone registration is rejected regardless of formatting", async () => {
+    const res = await request(app).post("/api/users/register").send({
+      name: "Duplicate Phone",
+      telephone: phone.replaceAll(" ", "-"),
+      email: `duplicate-phone-${stamp}@example.com`,
+      password: "TestPass1",
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /phone number is already registered/i);
+  });
+
+  test("a second account can register with a different phone", async () => {
+    const res = await request(app).post("/api/users/register").send({
+      name: "Second Client",
+      telephone: secondPhone,
+      email: otherEmail,
+      password: "TestPass1",
+    });
+    assert.equal(res.status, 201);
+
+    const user = await User.findOne({email: otherEmail});
+    assert.ok(user);
+    createdUserIds.push(user._id);
   });
 
   test("login normalises email case and returns a token", async () => {
@@ -107,6 +149,119 @@ if (!TEST_URI) {
     assert.equal(res.status, 200);
     assert.equal(res.body.email, email);
     assert.equal(res.body.password, undefined);
+  });
+
+  test("a user can update their own profile details", async () => {
+    const res = await request(app)
+      .put("/api/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        name: "Updated Client",
+        telephone: updatedPhone,
+        address: "12 Test Street, Testville",
+        DOB: "1995-04-12",
+        // These must be ignored: only admins can change role or email.
+        role: "admin",
+        email: "attacker@example.com",
+      });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.name, "Updated Client");
+    assert.equal(res.body.user.telephone, compactUpdatedPhone);
+    assert.equal(res.body.user.address, "12 Test Street, Testville");
+    assert.match(res.body.user.DOB, /^1995-04-12/);
+    assert.equal(res.body.user.role, "client");
+    assert.equal(res.body.user.email, email);
+    assert.equal(res.body.user.password, undefined);
+
+    const me = await request(app)
+      .get("/api/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    assert.equal(me.body.name, "Updated Client");
+    assert.equal(me.body.address, "12 Test Street, Testville");
+
+    const cleared = await request(app)
+      .put("/api/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({DOB: "", address: ""});
+    assert.equal(cleared.status, 200);
+    assert.equal(cleared.body.user.DOB, null);
+    assert.equal(cleared.body.user.address, "");
+  });
+
+  test("profile update rejects a phone number used by another account", async () => {
+    const res = await request(app)
+      .put("/api/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({telephone: secondPhone});
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /phone number is already registered/i);
+
+    const me = await request(app)
+      .get("/api/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    assert.equal(me.body.telephone, compactUpdatedPhone);
+  });
+
+  test("profile update validates fields", async () => {
+    const send = (body) =>
+      request(app)
+        .put("/api/users/me")
+        .set("Authorization", `Bearer ${token}`)
+        .send(body);
+
+    assert.equal((await send({name: "   "})).status, 400);
+    assert.equal((await send({telephone: ""})).status, 400);
+    assert.equal((await send({telephone: "70 123 456"})).status, 400);
+    assert.equal((await send({telephone: "+961 70"})).status, 400);
+    assert.equal((await send({DOB: "not-a-date"})).status, 400);
+    assert.equal((await send({DOB: "2999-01-01"})).status, 400);
+    assert.equal((await send({address: "a".repeat(301)})).status, 400);
+    assert.equal((await send({})).status, 400);
+  });
+
+  test("a user can set and remove a profile picture", async () => {
+    const avatar = `data:image/png;base64,${TINY_PNG}`;
+
+    const set = await request(app)
+      .put("/api/users/me/avatar")
+      .set("Authorization", `Bearer ${token}`)
+      .send({avatar});
+    assert.equal(set.status, 200);
+    assert.equal(set.body.avatar, avatar);
+
+    const me = await request(app)
+      .get("/api/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    assert.equal(me.body.avatar, avatar);
+
+    const removed = await request(app)
+      .put("/api/users/me/avatar")
+      .set("Authorization", `Bearer ${token}`)
+      .send({avatar: ""});
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.avatar, "");
+  });
+
+  test("avatar upload rejects non-images, fake images and oversized files", async () => {
+    const send = (avatar) =>
+      request(app)
+        .put("/api/users/me/avatar")
+        .set("Authorization", `Bearer ${token}`)
+        .send({avatar});
+
+    const wrongType = await send("data:text/html;base64,PGgxPmhpPC9oMT4=");
+    assert.equal(wrongType.status, 400);
+
+    // Correct data-URL shape, but the bytes are not a PNG.
+    const fakePng = await send("data:image/png;base64,aGVsbG8=");
+    assert.equal(fakePng.status, 400);
+
+    const oversized = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      Buffer.alloc(520 * 1024, 0),
+    ]);
+    const tooBig = await send(`data:image/png;base64,${oversized.toString("base64")}`);
+    assert.equal(tooBig.status, 400);
   });
 
   test("forgot-password never reveals whether an account exists", async () => {
@@ -180,7 +335,7 @@ if (!TEST_URI) {
   test("admin can create a product and onSale is derived", async () => {
     const admin = await User.create({
       name: "Test Admin",
-      telephone: "555-0200",
+      telephone: adminPhone,
       email: adminEmail,
       password: "AdminPass1",
       role: "admin",
