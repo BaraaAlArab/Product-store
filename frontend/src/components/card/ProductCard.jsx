@@ -13,6 +13,7 @@ import {
   Textarea,
   VStack,
   Badge,
+  Portal,
 } from "@chakra-ui/react";
 import {toaster} from "../ui/toaster";
 import {MdDelete} from "react-icons/md";
@@ -187,96 +188,111 @@ export default function ProductCard({product}) {
         )}
       </Box>
 
-      {/* Modal */}
-      <Dialog.Root open={isModalOpen} onOpenChange={(e) => (e.open ? null : closeModal())}>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>
-                <HStack>
-                  <Icon as={HiOutlineSparkles} color="teal.400" />
-                  <Text>Update Product</Text>
-                </HStack>
-              </Dialog.Title>
-              <Dialog.CloseTrigger />
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack gap={4}>
-                <Input
-                  placeholder="Product Name"
-                  name="name"
-                  value={updatedProduct.name}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, name: e.target.value})
-                  }
-                />
-                <Input
-                  placeholder="Price"
-                  name="price"
-                  type="number"
-                  value={updatedProduct.price}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, price: e.target.value})
-                  }
-                />
-                <Input
-                  placeholder="Old price (before discount)"
-                  name="oldPrice"
-                  type="number"
-                  value={updatedProduct.oldPrice ?? ""}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, oldPrice: e.target.value})
-                  }
-                />
-                <Input
-                  placeholder="Image URL"
-                  name="image"
-                  value={updatedProduct.image}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, image: e.target.value})
-                  }
-                />
-                <Input
-                  placeholder="Category"
-                  name="category"
-                  value={updatedProduct.category || ""}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, category: e.target.value})
-                  }
-                />
-                <Input
-                  placeholder="Stock"
-                  name="stock"
-                  type="number"
-                  min="0"
-                  value={updatedProduct.stock ?? 0}
-                  onChange={(e) =>
-                    setUpdatedProduct({...updatedProduct, stock: e.target.value})
-                  }
-                />
-                <Box w="full">
-                  <Textarea
-                    placeholder="Description"
-                    name="description"
-                    value={updatedProduct.description || ""}
+      {/* Modal
+          Portalled: the card has `overflow: hidden` and a transform, so a
+          dialog rendered inside it is clipped to the card and can lock the
+          page while staying invisible. Portal puts it at <body> level. */}
+      <Dialog.Root
+        open={isModalOpen}
+        onOpenChange={(e) => (e.open ? null : closeModal())}
+        placement="center"
+        scrollBehavior="inside"
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content
+              maxW={{base: "calc(100vw - 2rem)", md: "32rem"}}
+            >
+              <Dialog.Header>
+                <Dialog.Title>
+                  <HStack>
+                    <Icon as={HiOutlineSparkles} color="teal.400" />
+                    <Text>Update Product</Text>
+                  </HStack>
+                </Dialog.Title>
+                <Dialog.CloseTrigger />
+              </Dialog.Header>
+              <Dialog.Body overflowY="auto">
+                <VStack gap={4}>
+                  <Input
+                    placeholder="Product Name"
+                    name="name"
+                    value={updatedProduct.name}
                     onChange={(e) =>
-                      setUpdatedProduct({...updatedProduct, description: e.target.value})
+                      setUpdatedProduct({...updatedProduct, name: e.target.value})
                     }
                   />
-                </Box>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button className="btn-gradient" mr={3} onClick={() => handleUpdateProduct(product._id, updatedProduct)}>
-                Update
-              </Button>
-              <Button variant="ghost" onClick={closeModal}>
-                Cancel
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
+                  <Input
+                    placeholder="Price"
+                    name="price"
+                    type="number"
+                    value={updatedProduct.price}
+                    onChange={(e) =>
+                      setUpdatedProduct({...updatedProduct, price: e.target.value})
+                    }
+                  />
+                  <Input
+                    placeholder="Old price (before discount)"
+                    name="oldPrice"
+                    type="number"
+                    value={updatedProduct.oldPrice ?? ""}
+                    onChange={(e) =>
+                      setUpdatedProduct({...updatedProduct, oldPrice: e.target.value})
+                    }
+                  />
+                  <Input
+                    placeholder="Image URL"
+                    name="image"
+                    value={updatedProduct.image}
+                    onChange={(e) =>
+                      setUpdatedProduct({...updatedProduct, image: e.target.value})
+                    }
+                  />
+                  <Input
+                    placeholder="Category"
+                    name="category"
+                    value={updatedProduct.category || ""}
+                    onChange={(e) =>
+                      setUpdatedProduct({...updatedProduct, category: e.target.value})
+                    }
+                  />
+                  <Input
+                    placeholder="Stock"
+                    name="stock"
+                    type="number"
+                    min="0"
+                    value={updatedProduct.stock ?? 0}
+                    onChange={(e) =>
+                      setUpdatedProduct({...updatedProduct, stock: e.target.value})
+                    }
+                  />
+                  <Box w="full">
+                    <Textarea
+                      placeholder="Description"
+                      name="description"
+                      value={updatedProduct.description || ""}
+                      onChange={(e) =>
+                        setUpdatedProduct({
+                          ...updatedProduct,
+                          description: e.target.value,
+                        })
+                      }
+                    />
+                  </Box>
+                </VStack>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Button className="btn-gradient" mr={3} onClick={() => handleUpdateProduct(product._id, updatedProduct)}>
+                  Update
+                </Button>
+                <Button variant="ghost" onClick={closeModal}>
+                  Cancel
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
       </Dialog.Root>
     </Box>
   );
